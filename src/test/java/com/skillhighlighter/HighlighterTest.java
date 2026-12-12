@@ -6,12 +6,11 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.runelite.api.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.api.events.StatChanged;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.game.SpriteManager;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.*;
 import org.mockito.*;
@@ -23,7 +22,7 @@ public class HighlighterTest
     @Mock Client client;
     @Mock ClientThread thread;
     @Mock OverlayManager manager;
-    @Mock SpriteManager sprites;
+    @Mock ConfigManager settings;
     @Mock HighlighterConfig config;
     SkillOverlay overlay;
     SkillHighlighterPlugin plugin = new SkillHighlighterPlugin();
@@ -34,8 +33,9 @@ public class HighlighterTest
     public void setup()
     {
         MockitoAnnotations.openMocks(this);
-        overlay = new SkillOverlay(client, new TileBackgrounds(client, sprites));
+        overlay = new SkillOverlay(client);
         plugin.client = client;
+        plugin.settings = settings;
         plugin.thread = thread;
         plugin.overlay = overlay;
         plugin.overlays = manager;
@@ -54,7 +54,6 @@ public class HighlighterTest
         when(config.enabled()).thenReturn(true);
         when(config.color()).thenReturn(Color.GREEN);
         when(config.style()).thenReturn(HighlightStyle.COMBINED);
-        when(config.opacity()).thenReturn(40);
         when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
         when(client.getRealSkillLevel(any())).thenReturn(98);
         doAnswer(i -> {
@@ -111,14 +110,13 @@ public class HighlighterTest
             overlay.configure(config);
             BufferedImage canvas = frame();
             assertEquals(style.text ? 0xff00 : 0xffff00, text.get());
-            assertEquals(style.border ? 255 : style.background ? 102 : 0, canvas.getRGB(11,11) >>> 24);
-            assertEquals(style.background ? 102 : 0, canvas.getRGB(65,18) >>> 24);
+            assertEquals(style.border ? 255 : 0, canvas.getRGB(11,11) >>> 24);
+            assertEquals(0, canvas.getRGB(65,18) >>> 24);
             assertEquals(0, canvas.getRGB(20,20));
             assertEquals(0, canvas.getRGB(9,12));
         }
         when(tile.getBounds()).thenReturn(new Rectangle(155, 180, 124, 60));
         when(config.color()).thenReturn(Color.RED);
-        when(config.opacity()).thenReturn(0);
         overlay.configure(config);
         BufferedImage resized = frame();
         assertEquals(Color.RED.getRGB(), resized.getRGB(156,181));
@@ -130,46 +128,27 @@ public class HighlighterTest
         assertEquals(0xffff00, text.get());
     }
 
-    @Test public void tintPreservesTransparencyAndSource()
+    @Test public void oldStyleUsesBorder()
     {
-        BufferedImage image = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
-        image.setRGB(0, 0, Color.BLACK.getRGB());
-        assertEquals(0xff006600, TileBackgrounds.tint(image, new Color(0,255,0,102)).getRGB(0,0));
-        assertEquals(Color.GREEN.getRGB(), TileBackgrounds.tint(image, Color.GREEN).getRGB(0,0));
-        assertEquals(0, TileBackgrounds.tint(image, Color.GREEN).getRGB(1,0) >>> 24);
-        assertEquals(Color.BLACK.getRGB(), image.getRGB(0,0));
+        when(settings.getConfiguration(HighlighterConfig.GROUP, "style")).thenReturn("BACKGROUND");
+        plugin.shutDown();
+        plugin.startUp();
+        verify(settings).setConfiguration(HighlighterConfig.GROUP, "style", "BORDER");
+        assertEquals(HighlightStyle.BORDER, new HighlighterConfig() {}.style());
     }
 
-    @Test public void nativeCopiesAndRebuild()
+    @Test public void preservesSpritesAndRestoresRebuiltText()
     {
-        int id = SpriteID.Miscgraphics.STATS_TILE_HALF_LEFT;
-        Map<Integer, SpritePixels> map = new HashMap<>();
-        SpritePixels other = mock(SpritePixels.class);
-        map.put(id, other);
-        when(other.toBufferedImage()).thenReturn(new BufferedImage(32,32,BufferedImage.TYPE_INT_ARGB));
-        when(client.getSpriteOverrides()).thenReturn(map);
-        when(client.createSpritePixels(any(int[].class), anyInt(), anyInt())).thenReturn(mock(SpritePixels.class));
-        Widget half = mock(Widget.class);
-        AtomicInteger sprite = new AtomicInteger(id);
-        when(half.getType()).thenReturn(WidgetType.GRAPHIC);
-        when(half.getSpriteId()).thenAnswer(i -> sprite.get());
-        when(half.setSpriteId(anyInt())).thenAnswer(i -> {
-            sprite.set(i.getArgument(0));
-            return half;
-        });
-        when(tile.getChildren()).thenReturn(new Widget[]{half, label});
+        Widget icon = mock(Widget.class);
+        when(icon.getType()).thenReturn(WidgetType.GRAPHIC);
+        when(tile.getChildren()).thenReturn(new Widget[]{icon, label});
         when(client.getRealSkillLevel(Skill.SAILING)).thenReturn(99);
         frame();
-        assertNotEquals(id, sprite.get());
-        assertTrue(map.containsKey(sprite.get()));
-        frame();
-        assertEquals(2, map.size());
+        verify(icon, never()).setSpriteId(anyInt());
+        verify(client, never()).getSpriteOverrides();
         when(tile.getChildren()).thenReturn(null);
         frame();
-        assertEquals(id, sprite.get());
         assertEquals(0xffff00, text.get());
-        plugin.shutDown();
-        assertEquals(Collections.singletonMap(id, other), map);
     }
 
     @Test public void externalTextChangeSurvivesShutdown()

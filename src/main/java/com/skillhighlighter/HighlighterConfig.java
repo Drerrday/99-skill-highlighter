@@ -18,11 +18,5 @@ public interface HighlighterConfig extends Config
 
     @ConfigItem(keyName = "style", name = "Highlight Style", position = 2,
         description = "Choose which parts of each tile to highlight")
-    default HighlightStyle style() { return HighlightStyle.BACKGROUND; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "opacity", name = "Opacity", position = 3,
-        description = "Opacity of the background only")
-    default int opacity() { return 40; }
+    default HighlightStyle style() { return HighlightStyle.BORDER; }
 }

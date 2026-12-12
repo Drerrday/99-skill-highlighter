@@ -23,6 +23,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class SkillHighlighterPlugin extends Plugin
 {
     @Inject Client client;
+    @Inject ConfigManager settings;
     @Inject ClientThread thread;
     @Inject OverlayManager overlays;
     @Inject SkillOverlay overlay;
@@ -41,6 +42,10 @@ public class SkillHighlighterPlugin extends Plugin
     @Override
     protected void startUp()
     {
+        if ("BACKGROUND".equals(settings.getConfiguration(HighlighterConfig.GROUP, "style")))
+        {
+            settings.setConfiguration(HighlighterConfig.GROUP, "style", HighlightStyle.BORDER.name());
+        }
         active = true;
         overlays.add(overlay);
         thread.invoke(() -> { refresh = true; });

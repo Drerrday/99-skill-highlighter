@@ -22,25 +22,24 @@ The run task starts a development client with the plugin registered. In RuneLite
 | --- | --- | --- |
 | Enable Highlighting | On | Clear or restore all custom styling |
 | Highlight Color | #00FF00 | Choose RGB using the native picker |
-| Highlight Style | Background Highlight | Background, Border, Level Text or Combined |
-| Opacity | 40% | Background intensity from 0% to 100% |
+| Highlight Style | Border Highlight | Border Highlight, Level Text Highlight or Border + Level Text |
 
 ## Rendering and limitations
 
 The plugin reads Client.getRealSkillLevel and StatChanged.getLevel. BeforeRender synchronizes widgets on the client thread. Config changes apply on the next frame. No menu entries, mouse handlers or extra hitboxes are created.
 
-RuneLite has no single background color setter for a sprite tile. The plugin creates tinted copies of known Stats half-tile graphics and assigns them to eligible children using the sprite override map and Widget.setSpriteId. It reuses these copies until settings or session state change. The original icons and text draw above them. At 100% the background texture and slash baked into the graphic can become flat. Choose a lower opacity for more contrast. Combined with identical text and background colors can reduce readability at high opacity.
+The plugin leaves native tile graphics untouched. Saved Background Highlight selections switch to Border Highlight. Combined now highlights the border and level text only.
 
-A manual overlay draws the inset border after the Stats interface. If no recognized background sprites are found, it tints only margins and open regions around the standard icon and level positions. That fallback covers less of the tile and assumes the standard layout. Text styling uses Widget.setTextColor on child text widgets. Inline color tags or plugins rewriting the same widgets can supersede it. Switch the plugin off and on after changing interface skins to regenerate cached copies.
+A manual overlay draws the inset border after the Stats interface. Text styling uses Widget.setTextColor on child text widgets. Inline color tags or plugins rewriting the same widgets can supersede it.
 
 ## Verification
 
-Run `./gradlew test` and open build/reports/tests/test/index.html. The tests use mocked RuneLite objects and offscreen Java2D rendering. They cover mappings, real versus boosted levels, login refresh, all styles, opacity, color, changed bounds, rebuilds, cleanup and ownership of sprite entries.
+Run `./gradlew test` and open build/reports/tests/test/index.html. The tests use mocked RuneLite objects and offscreen Java2D rendering. They cover mappings, real versus boosted levels, login refresh, all three styles, color, changed bounds, rebuilds, cleanup and preservation of tile sprites.
 
 ### In-game checklist
 
 1. Log in with a mix of levels. Compare every tile against its real level. In the reference layout, check Attack, Strength, Defence and Woodcutting against Mining, Fishing and Sailing. Verify Sailing separately on a maxed account.
 2. Boost a sub-99 skill to 99 or higher. Drain a maxed skill below 99. Confirm only the latter stays highlighted. Watch the next natural level 99 appear without reopening the tab.
-3. Try all four styles and two colors with the tab open. Check 0%, 40% and 100% opacity. Confirm text and border are independent of opacity.
+3. Try all three styles and two colors with the tab open. Check that tile interiors keep their original appearance.
 4. Repeat in fixed, resizable and stretched modes. Resize, hover for tooltips, click to open guides and right-click tiles. Check that icons, levels, neighboring tiles, side bars and total level remain clear.
-5. Switch tabs, hop worlds and log out and in. Toggle the setting and disable the plugin separately. Confirm original colors and sprites return.
+5. Switch tabs, hop worlds and log out and in. Toggle the setting and disable the plugin separately. Confirm original text colors return and borders disappear.
