@@ -1,0 +1,33 @@
+plugins { id 'java' }
+
+group = 'com.skillhighlighter'
+version = '1.0.0'
+
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content { includeGroupByRegex('net[.]runelite.*') }
+    }
+    mavenCentral()
+}
+
+def rl = findProperty('runeliteVersion') ?: '1.13.10'
+dependencies {
+    compileOnly "net.runelite:client:$rl"
+    testImplementation "net.runelite:client:$rl"
+    testImplementation "net.runelite:jshell:$rl"
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:4.11.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release.set(11)
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.skillhighlighter.Launcher'
+    jvmArgs '-ea'
+    args '--developer-mode', '--debug'
+}
