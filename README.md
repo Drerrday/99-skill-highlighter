@@ -2,6 +2,10 @@
 
 Highlights real level 99+ skills in RuneLite's standard Skills tab. All 24 skills, including Sailing, are mapped explicitly. The total level, side meters and non-qualifying skills are excluded.
 
+## Install through RuneLite
+
+Once RuneLite approves and publishes the plugin, open **Configuration → Plugin Hub**, search for **99 Skill Highlighter** and click **Install**. Open the Skills tab to see your maxed skills. Use the gear next to the plugin to change the color or style.
+
 ## Build and launch locally
 
 Use a full JDK 17 or 21 and set JAVA_HOME to that JDK. Extract the source ZIP, open a terminal in the directory containing settings.gradle and run the following commands. The wrapper downloads Gradle 8.10 and the build retrieves RuneLite and Maven Central dependencies on first use.
@@ -12,9 +16,9 @@ chmod +x gradlew
 ./gradlew run
 ```
 
-On Windows PowerShell use ` .\gradlew.bat clean build` and ` .\gradlew.bat run`. The build targets Java 11 bytecode and pins RuneLite 1.13.10 for reproducibility. To test against the latest release use `./gradlew -PruneliteVersion=latest.release clean build run`.
+On Windows PowerShell use `.\gradlew.bat clean build` and `.\gradlew.bat run`. The build targets Java 11 bytecode and pins RuneLite 1.13.10 for reproducibility. To test against the latest release use `./gradlew -PruneliteVersion=latest.release clean build run`.
 
-The run task starts a development client with the plugin registered. In RuneLite's Configuration sidebar, search for **99 Skill Highlighter**, switch it on and open the gear. The library JAR in build/libs requires RuneLite. It cannot be launched with java -jar or installed through the normal client's Plugin Hub search. This project has not been submitted to the Hub.
+The run task starts a development client with the plugin registered. In RuneLite's Configuration sidebar, search for **99 Skill Highlighter**, switch it on and open the gear. The library JAR in build/libs requires RuneLite. For a Jagex account, follow [RuneLite’s developer login instructions](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts).
 
 ## Settings
 
